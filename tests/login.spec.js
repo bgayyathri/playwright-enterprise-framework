@@ -1,93 +1,111 @@
 import { test, expect } from '@playwright/test';
+import { LoginPage } from '../pages/LoginPage.js';
+import { InventoryPage } from '../pages/InventoryPage.js';
+import users from '../test-data/users.json';
 
 test.describe('Login Functionality', () => {
 
+    let loginPage;
+    let inventoryPage;
+
     test.beforeEach(async ({ page }) => {
-        await page.goto('/');
+
+        loginPage = new LoginPage(page);
+        inventoryPage = new InventoryPage(page);
+
+        await loginPage.navigate();
     });
 
-    test('TC-001: Login with valid credentials',
+    test('TC-001: Verify successful login @smoke',
         async ({ page }) => {
 
-        await page.locator('#user-name')
-            .fill('standard_user');
+        await loginPage.login(
+            users.validUser.username,
+            users.validUser.password
+        );
 
-        await page.locator('#password')
-            .fill('secret_sauce');
+        await expect(page).toHaveURL(/inventory\.html/);
 
-        await page.locator('#login-button').click();
-
-        await expect(page)
-            .toHaveURL(/inventory\.html/);
-
-        await expect(page.locator('.title'))
+        await expect(inventoryPage.pageTitle)
             .toHaveText('Products');
+
+        await expect(inventoryPage.productItems)
+            .toHaveCount(6);
     });
 
-    test('TC-002: Login with invalid credentials',
-        async ({ page }) => {
+    test('TC-002: Verify invalid credentials',
+        async () => {
 
-        await page.locator('#user-name')
-            .fill('invalid_user');
+        await loginPage.login(
+            users.invalidUser.username,
+            users.invalidUser.password
+        );
 
-        await page.locator('#password')
-            .fill('invalid_password');
-
-        await page.locator('#login-button').click();
-
-        await expect(page.locator('[data-test="error"]'))
-            .toContainText(
-                'Username and password do not match'
-            );
+        await expect(loginPage.errorMessage)
+            .toContainText(users.invalidUser.expectedError);
     });
 
-    test('TC-003: Login with locked-out user',
-        async ({ page }) => {
+    test('TC-003: Verify locked-out user',
+        async () => {
 
-        await page.locator('#user-name')
-            .fill('locked_out_user');
+        await loginPage.login(
+            users.lockedUser.username,
+            users.lockedUser.password
+        );
 
-        await page.locator('#password')
-            .fill('secret_sauce');
-
-        await page.locator('#login-button').click();
-
-        await expect(page.locator('[data-test="error"]'))
-            .toContainText(
-                'Sorry, this user has been locked out'
-            );
+        await expect(loginPage.errorMessage)
+            .toContainText(users.lockedUser.expectedError);
     });
 
-    test('TC-004: Login without credentials',
-        async ({ page }) => {
+    test('TC-004: Verify empty credentials',
+        async () => {
 
-        await page.locator('#login-button').click();
+        await loginPage.login(
+            users.emptyCredentials.username,
+            users.emptyCredentials.password
+        );
 
-        await expect(page.locator('[data-test="error"]'))
-            .toContainText('Username is required');
+        await expect(loginPage.errorMessage)
+            .toContainText(users.emptyCredentials.expectedError);
     });
 
-    test('TC-005: Login without password',
-        async ({ page }) => {
+    test('TC-005: Verify empty password',
+        async () => {
 
-        await page.locator('#user-name')
-            .fill('standard_user');
+        await loginPage.login(
+            users.emptyPassword.username,
+            users.emptyPassword.password
+        );
 
-        await page.locator('#login-button').click();
-
-        await expect(page.locator('[data-test="error"]'))
-            .toContainText('Password is required');
+        await expect(loginPage.errorMessage)
+            .toContainText(users.emptyPassword.expectedError);
     });
 
-    test('TC-006: Login without username',
+    test('TC-006: Verify empty username',
+        async () => {
+
+        await loginPage.login(
+            users.emptyUsername.username,
+            users.emptyUsername.password
+        );
+
+        await expect(loginPage.errorMessage)
+            .toContainText(users.emptyUsername.expectedError);
+    });
+
+    test('TC-007: Verify successful logout @smoke',
         async ({ page }) => {
 
-        await page.locator('#password')
-            .fill('secret_sauce');
+        await loginPage.login(
+            users.validUser.username,
+            users.validUser.password
+        );
 
-        await page.locator('#login-button').click();
+        await inventoryPage.logout();
 
-        await expect(page.locator('[data-test="error"]'))
-            .toContainText('Username is required');
+        await expect(page).toHaveURL(/saucedemo\.com\/$/);
+
+        await expect(loginPage.loginButton)
+            .toBeVisible();
     });
 });

@@ -24,7 +24,9 @@ export default defineConfig({
     ],
 
     use: {
-        baseURL: 'https://www.saucedemo.com/',
+
+        baseURL: process.env.BASE_URL ||
+            'https://www.saucedemo.com/',
 
         headless: true,
 
@@ -32,7 +34,7 @@ export default defineConfig({
 
         video: 'retain-on-failure',
 
-        trace: 'on-first-retry',
+        trace: 'retain-on-failure',
 
         actionTimeout: 10000,
 
